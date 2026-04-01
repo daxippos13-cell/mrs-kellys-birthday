@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Mrs. Kelly!</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@200;400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Montserrat', sans-serif; background-color: #050505; color: white; margin: 0; overflow-x: hidden; }
+        .serif { font-family: 'Cormorant Garamond', serif; }
+        
+        #webgl-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+        #ui-layer { position: relative; z-index: 10; width: 100%; }
+        #cake-hitbox { width: 100%; height: 50vh; margin-top: 5vh; cursor: grab; z-index: 20; position: relative; }
+        #cake-hitbox:active { cursor: grabbing; }
+
+        .glass { background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glass-btn { background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0)); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5); }
+        .glass-btn:hover { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 0 25px rgba(255,255,255,0.4); }
+
+        /* RAINBOW START SCREEN */
+        .bg-orbs { position: absolute; inset: 0; overflow: hidden; z-index: -1; }
+        .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.6; animation: floatOrb 8s infinite alternate ease-in-out; }
+        .orb-1 { width: 400px; height: 400px; background: #ec4899; top: -10%; left: -10%; }
+        .orb-2 { width: 500px; height: 500px; background: #3b82f6; bottom: -20%; right: -10%; animation-delay: -4s; }
+        .orb-3 { width: 300px; height: 300px; background: #10b981; top: 40%; left: 40%; animation-delay: -2s; }
+        @keyframes floatOrb { 0% { transform: scale(1) translate(0, 0); } 100% { transform: scale(1.2) translate(50px, 50px); } }
+
+        .rainbow-text {
+            background: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #00ffff, #4b0082, #9400d3, #ff0000);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: rainbowShine 4s linear infinite;
+        }
+        @keyframes rainbowShine { to { background-position: 200% center; } }
+
+        /* FLAWLESS NATIVE CSS 3D PRESENTS */
+        .present-scene { width: 100px; height: 100px; perspective: 1200px; margin: 0 auto; z-index: 30; transform: scale(0.9); }
+        @media (min-width: 768px) { .present-scene { transform: scale(1.2); } }
+        
+        .present-3d { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(-20deg) rotateY(35deg); transition: transform 0.5s ease; cursor: pointer; }
+        .present-3d:hover { transform: rotateX(-20deg) rotateY(55deg) scale(1.1); }
+        
+        .face { position: absolute; box-shadow: inset 0 0 30px rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); }
+        
+        .b-front, .b-back, .b-left, .b-right, .b-bottom { width: 100px; height: 100px; top: 0; left: 0; }
+        .b-front  { transform: rotateY(0deg) translateZ(50px); }
+        .b-back   { transform: rotateY(180deg) translateZ(50px); }
+        .b-right  { transform: rotateY(90deg) translateZ(50px); }
+        .b-left   { transform: rotateY(-90deg) translateZ(50px); }
+        .b-bottom { transform: rotateX(-90deg) translateZ(50px); box-shadow: 0 20px 40px rgba(0,0,0,0.8); }
+
+        .lid-group { position: absolute; width: 106px; height: 30px; top: -15px; left: -3px; transform-style: preserve-3d; }
+        
+        .l-front, .l-back, .l-left, .l-right { width: 106px; height: 30px; top: 0; left: 0; box-shadow: inset 0 0 15px rgba(0,0,0,0.4); }
+        .l-front { transform: rotateY(0deg) translateZ(53px); }
+        .l-back  { transform: rotateY(180deg) translateZ(53px); }
+        .l-right { transform: rotateY(90deg) translateZ(53px); }
+        .l-left  { transform: rotateY(-90deg) translateZ(53px); }
+        
+        .l-top { width: 106px; height: 106px; top: -38px; left: 0; transform: rotateX(90deg) translateZ(15px); transform-style: preserve-3d; box-shadow: inset 0 0 15px rgba(0,0,0,0.4); }
+
+        .ribbon-v { position: absolute; left: 50%; top: 0; width: 16px; height: 100%; margin-left: -8px; background: linear-gradient(to right, #b8860b, #fde047, #b8860b); }
+        .ribbon-h { position: absolute; top: 50%; left: 0; width: 100%; height: 16px; margin-top: -8px; background: linear-gradient(to bottom, #b8860b, #fde047, #b8860b); }
+        
+        .css-bow { position: absolute; top: 50%; left: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: translateZ(2px); }
+        .bow-knot { position: absolute; top: -6px; left: -6px; width: 12px; height: 12px; background: #fde047; border-radius: 50%; transform: translateZ(6px); box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+        .bow-loop { position: absolute; top: -6px; left: 0; width: 22px; height: 12px; border: 3px solid #fde047; border-radius: 12px; transform-origin: 0% 50%; box-shadow: inset 0 0 4px rgba(0,0,0,0.3), 0 2px 4px rgba(0,0,0,0.3); }
+        .bow-loop.l1 { transform: rotateZ(45deg) rotateY(-40deg); }
+        .bow-loop.l2 { transform: rotateZ(135deg) rotateY(-40deg); }
+        .bow-loop.l3 { transform: rotateZ(225deg) rotateY(-40deg); }
+        .bow-loop.l4 { transform: rotateZ(315deg) rotateY(-40deg); }
+
+        .mat-green .face { background: linear-gradient(135deg, #10b981, #064e3b); }
+        .mat-blue .face { background: linear-gradient(135deg, #3b82f6, #1e3a8a); }
+        .mat-purple .face { background: linear-gradient(135deg, #a855f7, #581c87); }
+
+        /* INSTANT VANISH (WHEN CLICKED) */
+        .is-open { transform: rotateX(-5deg) rotateY(15deg) !important; }
+        .is-open .lid-group { display: none !important; }
+        .is-open .face { filter: brightness(0.6); }
+
+        ::-webkit-scrollbar { width: 0px; }
+    </style>
+</head>
+<body class="antialiased selection:bg-purple-500 selection:text-white">
+
+    <div id="webgl-container"></div>
+    <audio id="bg-music" preload="auto"><source src="music.mp3" type="audio/mpeg"></audio>
+
+    <div id="ui-layer" class="flex flex-col items-center">
+        
+        <div id="start-screen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#050505] transition-opacity duration-1000">
+            <div class="bg-orbs">
+                <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+            </div>
+            
+            <div class="glass p-10 md:p-16 rounded-3xl text-center shadow-2xl border border-white/20 relative z-10 max-w-4xl mx-4">
+                <h1 class="text-4xl md:text-7xl font-bold mb-10 leading-tight uppercase tracking-wide rainbow-text">
+                    We have a surprise for you,<br> Mrs. Kelly!
+                </h1>
+                <button onclick="enterExperience()" class="glass-btn text-white font-bold text-lg md:text-xl tracking-[0.3em] uppercase py-5 px-16 rounded-full transition-all duration-500 hover:scale-110">
+                    Tap to Enter
+                </button>
+            </div>
+        </div>
+
+        <header id="hero" class="w-full min-h-screen flex flex-col items-center opacity-0 pt-12 relative">
+            <div class="text-center mt-4 z-30 pointer-events-none">
+                <h1 class="text-5xl md:text-8xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-300 via-blue-400 to-purple-400 drop-shadow-2xl tracking-tighter">
+                    Happy Birthday
+                </h1>
+                <p class="text-gray-300 mt-4 tracking-[0.4em] uppercase text-xs md:text-sm font-light drop-shadow-lg">
+                    Drag the middle of the screen to spin the cake!
+                </p>
+            </div>
+
+            <div id="cake-hitbox"></div>
+
+            <div class="mt-auto mb-16 z-30 flex flex-col items-center">
+                <button id="blow-button" onclick="blowOutCandles()" class="glass-btn text-white font-bold py-5 px-12 rounded-full tracking-widest uppercase transition-all duration-300 text-sm hover:scale-110 border border-blue-400/50 shadow-[0_0_20px_rgba(59,130,246,0.3)]">
+                    BLOW OUT CANDLES
+                </button>
+                <div class="mt-10 text-gray-500 tracking-[0.3em] text-xs animate-bounce pointer-events-none">
+                    SCROLL DOWN TO PRESENTS ↓
+                </div>
+            </div>
+        </header>
+
+        <section id="presents-section" class="w-full py-24 px-4 max-w-7xl mx-auto opacity-0 transition-opacity duration-1000 z-30 bg-black/40 backdrop-blur-sm rounded-t-[3rem] border-t border-white/10 mt-10">
+            <div class="text-center mb-24">
+                <h2 class="text-4xl md:text-6xl font-light serif italic text-white mb-4">Gifts from the Class</h2>
+                <div class="w-24 h-[1px] bg-gradient-to-r from-transparent via-purple-500 to-transparent mx-auto"></div>
+                <p class="text-gray-400 mt-6 tracking-[0.2em] uppercase text-xs">Tap a 3D box to open your gift</p>
+            </div>
+            
+            <div id="presents-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-y-24 gap-x-4 md:gap-x-8"></div>
+        </section>
+
+        <section id="feedback-section" class="w-full py-20 flex flex-col items-center z-30 opacity-0 transition-opacity duration-1000 bg-gradient-to-b from-transparent to-black/80 pb-32">
+            <h3 class="text-3xl md:text-4xl text-white serif italic mb-8 drop-shadow-lg text-center px-4">Did you like it, Mrs. Kelly?</h3>
+            <button id="yes-btn" onclick="teacherFeedback()" class="bg-green-500 hover:bg-green-400 text-white font-bold py-4 px-16 rounded-full shadow-[0_0_30px_rgba(34,197,94,0.6)] transition-all transform hover:scale-110 tracking-[0.3em] uppercase text-lg border-2 border-green-300">
+                YES
+            </button>
+            <div id="feedback-msg" class="hidden text-2xl md:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-blue-400 font-bold mt-2 tracking-widest uppercase animate-pulse drop-shadow-2xl text-center px-4">
+                We like you too, Mrs. Kelly! ❤️
+            </div>
+            
+            <div class="mt-16 text-xs md:text-sm text-gray-400 tracking-widest uppercase text-center px-4 leading-loose">
+                THIS WAS MADE BY ALL CLASS OF A1
+            </div>
+        </section>
+    </div>
+
+    <div id="note-modal" class="fixed inset-0 bg-black/90 backdrop-blur-xl z-[200] hidden flex items-center justify-center p-4 opacity-0 transition-all duration-500">
+        <div class="glass w-full max-w-lg rounded-3xl p-12 transform scale-90 transition-transform duration-500 text-center relative overflow-hidden border border-white/20" id="modal-content">
+            <p class="text-2xl md:text-3xl font-light mb-10 serif italic text-white leading-relaxed" id="modal-message"></p>
+            <p class="text-right font-bold text-sm tracking-[0.2em] uppercase text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-blue-400" id="modal-from"></p>
+            <button onclick="closeModal()" class="mt-12 glass-btn text-white text-xs font-bold py-4 px-10 rounded-full tracking-[0.2em] uppercase transition-all hover:bg-white/10">
+                CLOSE GIFT
+            </button>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        function createBumpMap() {
+            const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            for(let i=0; i<512; i++) {
+                for(let j=0; j<512; j++) {
+                    let v = Math.floor(Math.random() * 255);
+                    ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(i,j,1,1);
+                }
+            }
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping; texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(4, 4);
+            return texture;
+        }
+        const bumpTexture = createBumpMap();
+
+        const container = document.getElementById('webgl-container');
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(window.devicePixelRatio); renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const cakeScene = new THREE.Scene();
+        cakeScene.fog = new THREE.FogExp2(0x050505, 0.015);
+        const cakeCamera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        cakeCamera.position.set(0, 40, 0); cakeCamera.lookAt(0, 0, 0);
+
+        const controls = new THREE.OrbitControls(cakeCamera, document.getElementById('cake-hitbox'));
+        controls.enableDamping = true; controls.dampingFactor = 0.05;
+        controls.enableZoom = false; controls.enablePan = false;
+        controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI / 2 + 0.1;
+
+        cakeScene.add(new THREE.AmbientLight(0xffffff, 0.4));
+        const mainSpot = new THREE.SpotLight(0xffffff, 2.5);
+        mainSpot.position.set(10, 30, 15); mainSpot.angle = Math.PI / 4; mainSpot.penumbra = 0.5; mainSpot.castShadow = true;
+        cakeScene.add(mainSpot);
+        
+        const matGold = new THREE.MeshPhysicalMaterial({ color: 0xd4af37, metalness: 1, roughness: 0.15, clearcoat: 1 });
+        const matConfig = { roughness: 0.3, metalness: 0.05, clearcoat: 0.5, clearcoatRoughness: 0.2, bumpMap: bumpTexture, bumpScale: 0.015 };
+        const cakeMats = [
+            new THREE.MeshPhysicalMaterial({ color: 0x10b981, ...matConfig }), 
+            new THREE.MeshPhysicalMaterial({ color: 0x3b82f6, ...matConfig }), 
+            new THREE.MeshPhysicalMaterial({ color: 0xa855f7, ...matConfig })
+        ];
+
+        const cakeGroup = new THREE.Group(); cakeGroup.position.y = -5; cakeScene.add(cakeGroup);
+
+        const standPlate = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 0.3, 64), matGold); standPlate.position.y = 3; standPlate.castShadow = true;
+        const standPillar = new THREE.Mesh(new THREE.CylinderGeometry(2, 4, 3, 32), matGold); standPillar.position.y = 1.5; standPillar.castShadow = true;
+        const standBase = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 7, 0.6, 64), matGold); standBase.castShadow = true;
+        cakeGroup.add(standPlate, standPillar, standBase);
+
+        const tierGroups = [];
+        const radii = [6, 4.5, 3]; const heights = [3, 2.5, 2.5]; const yPositions = [4.6, 7.3, 9.8];
+
+        for(let i=0; i<3; i++) {
+            const group = new THREE.Group(); group.position.y = yPositions[i] + 25;
+            const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(radii[i], radii[i], heights[i], 64), cakeMats[i]);
+            cylinder.castShadow = true; group.add(cylinder);
+            const bevel = new THREE.Mesh(new THREE.TorusGeometry(radii[i] - 0.1, 0.15, 16, 64), cakeMats[i]);
+            bevel.rotation.x = Math.PI / 2; bevel.position.y = heights[i] / 2; group.add(bevel);
+            
+            // FLAWLESS PLAQUE FIX (No Z-Fighting, No Shiny Reflections)
+            if (i === 1) { 
+                const plaqueCanvas = document.createElement('canvas');
+                plaqueCanvas.width = 1024; plaqueCanvas.height = 256;
+                const pctx = plaqueCanvas.getContext('2d');
+                
+                pctx.fillStyle = '#ffffff';
+                pctx.beginPath(); pctx.ellipse(512, 128, 300, 85, 0, 0, Math.PI * 2); pctx.fill();
+                pctx.lineWidth = 12; pctx.strokeStyle = '#d4af37'; pctx.stroke();
+                
+                pctx.fillStyle = '#1e3a8a'; pctx.font = 'italic bold 90px "Cormorant Garamond", "Times New Roman", serif';
+                pctx.textAlign = 'center'; pctx.textBaseline = 'middle'; pctx.fillText('Mrs. Kelly', 512, 135);
+                
+                // Using a flat plane geometry totally prevents Z-Fighting. 
+                // Using MeshBasicMaterial prevents ANY light reflection (No yellow glowing things!)
+                const plaqueGeo = new THREE.PlaneGeometry(4.5, 1.5);
+                const plaqueMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(plaqueCanvas), transparent: true });
+                const plaqueMesh = new THREE.Mesh(plaqueGeo, plaqueMat);
+                
+                plaqueMesh.position.set(0, 0, radii[i] + 0.1); // Placed slightly in front of the blue tier
+                group.add(plaqueMesh);
+            }
+
+            cakeGroup.add(group); tierGroups.push(group);
+        }
+
+        const flames = [];
+        const candlePos = [ {x: 1.5, z: 1.5}, {x: -1.5, z: 1.5}, {x: 0, z: -1.8} ];
+        candlePos.forEach(pos => {
+            const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.5, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }));
+            candle.position.set(pos.x, heights[2]/2 + 0.75, pos.z); candle.castShadow = true;
+            const flame = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffcc00 }));
+            flame.position.set(0, 1, 0); flame.scale.y = 2.5; flames.push(flame); candle.add(flame);
+            
+            // THE GLOWING LIGHTS HAVE OFFICIALLY BEEN DELETED! No more yellow glow!
+            tierGroups[2].add(candle);
+        });
+
+        const pGeo = new THREE.BufferGeometry(); const pPos = new Float32Array(1500 * 3);
+        for(let i=0; i<1500*3; i+=3) {
+            const r = 10 + Math.random() * 25; const t = Math.random() * Math.PI * 2;
+            pPos[i] = Math.cos(t) * r; pPos[i+1] = (Math.random() - 0.5) * 50; pPos[i+2] = Math.sin(t) * r;
+        }
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const canvas = document.createElement('canvas'); canvas.width = 16; canvas.height = 16;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createRadialGradient(8,8,0,8,8,8); grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = grad; ctx.fillRect(0,0,16,16);
+        const particleSystem = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.25, map: new THREE.CanvasTexture(canvas), transparent: true, blending: THREE.AdditiveBlending, color: 0xa855f7 })); 
+        cakeScene.add(particleSystem);
+
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate); controls.update();
+            const time = clock.getElapsedTime();
+            flames.forEach(f => { if(f.visible) { f.scale.x = 1 + Math.sin(time*15)*0.15; f.scale.z = 1 + Math.cos(time*10)*0.15; } });
+            particleSystem.rotation.y = time * 0.05; cakeGroup.rotation.y = time * 0.08;
+            renderer.render(cakeScene, cakeCamera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            cakeCamera.aspect = window.innerWidth / window.innerHeight; cakeCamera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const presentsData = [
+            { name: "Κατερίνα θ.", message: "Happy Birthday miss Kelly!!! i❤️u", color: "mat-green" },
+            { name: "Δάφνη", message: "We love you miss Kely and we want you to be forever helthy", color: "mat-blue" },
+            { name: "Μαϊρα", message: "May you always be joyful and happy, Happy birthday, I love you very much!", color: "mat-purple" },
+            { name: "Γιώργος κ.", message: "Good easter.", color: "mat-green" },
+            { name: "Γιώργοσ Ζ.", message: "Happy Birthday! May you be healthy and blessed with many gifts next year too.", color: "mat-blue" },
+            { name: "Μιχάλης", message: "Happy Birthday miss Kelly", color: "mat-purple" },
+            { name: "Δένια", message: "Mrs. Kelly, happy birthday! May you live to be a hundred and always stay healthy and happy.", color: "mat-green" },
+            { name: "Γιώτα", message: "Mrs. Kelly, happy birthday May you live to be a hundred", color: "mat-blue" },
+            { name: "Δημήτρης", message: "Happy Birthday miss Kelly and good month", color: "mat-purple" },
+            { name: "Κατερίνα Β.", message: "Happy birthday miss kely!! i wiss you the best", color: "mat-green" },
+            { name: "Ευτυχία", message: "Happy Birthday miss Kelly with health, love and happiness", color: "mat-blue" },
+            { name: "Ιωάνα", message: "Happy Birthday miss Kelly.I love you so much", color: "mat-purple" },
+            { name: "Κική", message: "Dear miss Kelly, happy birthday! I wish you health, joy, and courage. I love you so much!", color: "mat-green" },
+            { name: "Βάγια", message: "Happy Birthday miss Kelly! May you live to be a hundred, and please know that we all love you very much. May you always be happy and healthy.", color: "mat-blue" },
+            { name: "Κάτια", message: "Happy Birthday! May you live to be a hundred, I love you so much!", color: "mat-purple" },
+            { name: "Θανάσης", message: "Happy Birthday, Happy Easter, and have a wonderful new month!", color: "mat-green" },
+            { name: "Αναστασία", message: "Dear Mrs. Kelly, may you live to be a hundred with health and happiness. We are so lucky to have you in our lives, and we hope you take pride and joy in yourself too. Happy birthday once again, and forever!", color: "mat-blue" },
+            { name: "Παρησία", message: "Happy Birthday Mrs. Kelly! May you live to be a hundred and always be healthy, joyful, and happy. I hope you enjoy your family, and may they cherish you as well. Thank you so much for everything you have done for me and my family. It is an honor to have you as my teacher and supervisor. I love you very much!", color: "mat-purple" },
+            { name: "Δέξιππος", message: "Happy Birthday miss kelly!! May you live to 100.Good easter with health and always be happy.And thanks for being my english teacher for 3 years", color: "mat-green" }
+        ];
+
+        const grid = document.getElementById("presents-grid");
+        
+        presentsData.forEach((p, index) => {
+            const wrapper = document.createElement("div");
+            let wrapClass = "flex flex-col items-center h-48";
+            if(index === 18) { wrapClass += " col-span-2 md:col-span-3 lg:col-span-6"; }
+            wrapper.className = wrapClass;
+
+            const scene = document.createElement("div");
+            scene.className = "present-scene";
+            
+            const box3d = document.createElement("div");
+            box3d.className = `present-3d ${p.color}`;
+            
+            const bodyFaces = ['front', 'back', 'left', 'right', 'bottom'].map(f => {
+                return `<div class="face b-${f}">${f==='bottom'?'':'<div class="ribbon-v"></div>'}</div>`;
+            }).join('');
+
+            const lidFaces = ['front', 'back', 'left', 'right'].map(f => {
+                return `<div class="face l-${f}"><div class="ribbon-v"></div></div>`;
+            }).join('');
+
+            box3d.innerHTML = `
+                ${bodyFaces}
+                <div class="lid-group">
+                    <div class="face l-top">
+                        <div class="ribbon-h"></div><div class="ribbon-v"></div>
+                        <div class="css-bow">
+                            <div class="bow-knot"></div>
+                            <div class="bow-loop l1"></div><div class="bow-loop l2"></div>
+                            <div class="bow-loop l3"></div><div class="bow-loop l4"></div>
+                        </div>
+                    </div>
+                    ${lidFaces}
+                </div>
+            `;
+            scene.appendChild(box3d);
+
+            const label = document.createElement("span");
+            label.className = "text-[10px] mt-12 tracking-widest uppercase text-gray-400 text-center w-full transition-colors";
+            label.innerText = `From ${p.name}`;
+
+            wrapper.appendChild(scene); wrapper.appendChild(label);
+            
+            box3d.onclick = () => {
+                if(!box3d.classList.contains("is-open")) {
+                    box3d.classList.add("is-open");
+                    label.classList.replace("text-gray-400", "text-emerald-400");
+                    
+                    const rect = box3d.getBoundingClientRect();
+                    const xPos = (rect.left + rect.width / 2) / window.innerWidth;
+                    const yPos = (rect.top + rect.height / 2) / window.innerHeight;
+                    confetti({ particleCount: 40, spread: 50, origin: { x: xPos, y: yPos }, colors: ['#fde047', '#ffffff'], zIndex: 100 });
+                }
+                setTimeout(() => openModal(p.message, p.name), 10); // INSTANT OPEN
+            };
+            grid.appendChild(wrapper);
+        });
+
+        function enterExperience() {
+            const music = document.getElementById("bg-music"); music.volume = 0; 
+            music.play().then(() => { music.pause(); music.currentTime = 0; }).catch(e => console.log("Audio unlock ready."));
+
+            gsap.to("#start-screen", { opacity: 0, duration: 1, onComplete: () => document.getElementById('start-screen').style.display = 'none' });
+            gsap.to(cakeCamera.position, { x: 0, y: 15, z: 30, duration: 3.5, ease: "power3.inOut" });
+            tierGroups.forEach((group, index) => { gsap.to(group.position, { y: yPositions[index], duration: 2, ease: "bounce.out", delay: 1.5 + (index * 0.3) }); });
+            
+            gsap.to("#hero", { opacity: 1, duration: 2, delay: 3.5 });
+            gsap.to("#presents-section", { opacity: 1, duration: 2, delay: 3.5 });
+            gsap.to("#feedback-section", { opacity: 1, duration: 2, delay: 3.5 });
+        }
+
+        let candlesBlown = false;
+        function blowOutCandles() {
+            if(candlesBlown) return; candlesBlown = true;
+            flames.forEach(f => gsap.to(f.scale, { x:0, y:0, z:0, duration: 0.5, ease: "back.in(2)", onComplete: ()=> f.visible = false }));
+            gsap.to(particleSystem.scale, { x: 1.5, y: 1.5, z: 1.5, duration: 1, ease: "power2.out", yoyo: true, repeat: 1 });
+
+            const btn = document.getElementById("blow-button");
+            btn.innerHTML = "🎉 HAPPY BIRTHDAY 🎉"; btn.classList.replace("border-blue-400/50", "border-emerald-400/80");
+            confetti({ particleCount: 150, spread: 100, origin: { y: 0.5 }, colors: ['#10b981', '#3b82f6', '#a855f7', '#d4af37'] });
+
+            const music = document.getElementById("bg-music"); music.volume = 0.8; music.play().catch(e => console.log("Make sure music.mp3 exists!"));
+        }
+
+        function openModal(msg, name) {
+            document.getElementById("modal-message").innerText = `"${msg}"`; document.getElementById("modal-from").innerText = `- ${name}`;
+            const m = document.getElementById("note-modal"); m.classList.remove("hidden");
+            requestAnimationFrame(() => { m.classList.remove("opacity-0"); document.getElementById("modal-content").classList.replace("scale-90", "scale-100"); });
+        }
+        function closeModal() {
+            const m = document.getElementById("note-modal"); m.classList.add("opacity-0"); document.getElementById("modal-content").classList.replace("scale-100", "scale-90");
+            setTimeout(() => m.classList.add("hidden"), 500);
+        }
+
+        function teacherFeedback() {
+            document.getElementById('yes-btn').style.display = 'none';
+            document.getElementById('feedback-msg').classList.remove('hidden');
+            confetti({ particleCount: 200, spread: 120, origin: { y: 0.9 }, colors: ['#10b981', '#3b82f6', '#a855f7', '#ffffff'] });
+        }
+    </script>
+</body>
+</html>
